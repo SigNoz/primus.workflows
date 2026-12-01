@@ -96,7 +96,6 @@ jobs:
         run: |
           echo "PY_SRC=${{ inputs.PY_SRC }}" >> $GITHUB_ENV
           echo "PY_PKG_MANAGER=${{ inputs.PY_PKG_MANAGER }}" >> $GITHUB_ENV
-          echo "DOCKER_ARCHS=${{ inputs.DOCKER_ARCHS }}" >> $GITHUB_ENV
           echo 'DOCKER_BASE_IMAGES=${{ inputs.DOCKER_BASE_IMAGES }}' >> $GITHUB_ENV
           echo "DOCKER_DOCKERFILE_PATH=${{ inputs.DOCKER_DOCKERFILE_PATH }}" >> $GITHUB_ENV
           echo "DOCKER_MANIFEST=${{ inputs.DOCKER_MANIFEST }}" >> $GITHUB_ENV
@@ -104,7 +103,7 @@ jobs:
       - name: docker-build
         if: ${{ inputs.DOCKER_BUILD }}
         run: |
-          $MAKE docker-build
+          $MAKE docker-build DOCKER_ARCHS='${{ inputs.DOCKER_ARCHS }}'
       - name: docker-auth
         if: ${{ inputs.DOCKER_MANIFEST && contains(inputs.DOCKER_PROVIDERS, 'dockerhub') }}
         run: |
@@ -119,8 +118,8 @@ jobs:
       - name: docker-manifest
         if: ${{ inputs.DOCKER_MANIFEST }}
         run: |
-          $MAKE docker-push docker-manifest
+          $MAKE docker-push docker-manifest DOCKER_ARCHS='${{ inputs.DOCKER_ARCHS }}'
       - name: docker-latest
         if: ${{ inputs.DOCKER_MANIFEST && inputs.DOCKER_DOCKERHUB_TAG_LATEST && contains(inputs.DOCKER_PROVIDERS, 'dockerhub') }}
         run: |
-          $MAKE docker-push-dockerhub docker-manifest-dockerhub DOCKER_IMAGE_TAG=latest
+          $MAKE docker-push-dockerhub docker-manifest-dockerhub DOCKER_IMAGE_TAG=latest DOCKER_ARCHS='${{ inputs.DOCKER_ARCHS }}'
