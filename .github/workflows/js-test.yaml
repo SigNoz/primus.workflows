@@ -26,6 +26,16 @@ on:
         required: false
         default: "10"
         type: string
+      JS_TEST_SHARDS:
+        description: "A JSON array of the shards to split the tests into, e.g. [1, 2, 3]."
+        required: false
+        default: "[1]"
+        type: string
+      JS_TEST_RUN_ALL:
+        description: "A regex of repository paths. When set, a pull request runs only the tests related to its changes, unless a changed path matches this regex."
+        required: false
+        default: ""
+        type: string
 
 defaults:
   run:
@@ -36,17 +46,25 @@ env:
   MAKE: make --no-print-directory --makefile=.primus/src/make/main.mk
 
 jobs:
-  js:
+  shard:
     runs-on: ubuntu-latest
     permissions:
       contents: "read"
       id-token: "write"
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.JS_TEST_SHARDS) }}
+    env:
+      JS_TEST_BASE: ${{ inputs.JS_TEST_RUN_ALL != '' && github.event.pull_request.base.sha || '' }}
     steps:
       - name: self-checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.ref || github.ref }}
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          fetch-depth: ${{ env.JS_TEST_BASE == '' && 1 || 0 }}
+          filter: ${{ env.JS_TEST_BASE != '' && 'blob:none' || '' }}
       - id: token
         name: github-token-gen
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
@@ -78,3 +96,15 @@ jobs:
           $MAKE js-test SRC="$(pwd)/${{ inputs.JS_SRC }}"
         env:
           JS_PKG_MANAGER: ${{ inputs.JS_PKG_MANAGER }}
+          JS_TEST_SHARD: ${{ strategy.job-total > 1 && format('{0}/{1}', matrix.shard, strategy.job-total) || '' }}
+          JS_TEST_RUN_ALL: ${{ inputs.JS_TEST_RUN_ALL }}
+  # Keeps the "<caller> / js" check that branch protection requires, whatever the shard count.
+  js:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: shards-passed
+        run: |
+          test "${{ needs.shard.result }}" = success
