@@ -19,9 +19,9 @@ on:
           - info
           - debug
   schedule:
-    # Every 2 hours, so the Monday window in renovate/default.json gets several chances
-    # and dashboard approvals and security updates are picked up during the week.
-    - cron: '17 */2 * * *'
+    # Weekly, Monday 09:00 UTC. This cron is the only schedule; the preset has no time window,
+    # so a manual workflow_dispatch run (e.g. after approving a major on the dashboard) works any day.
+    - cron: '0 9 * * 1'
 
 concurrency:
   group: renovate

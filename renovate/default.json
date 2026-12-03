@@ -4,11 +4,9 @@
   "extends": [
     "config:recommended",
     ":semanticCommits",
-    "group:allNonMajor",
     "helpers:pinGitHubActionDigests"
   ],
   "timezone": "UTC",
-  "schedule": ["* 0-7 * * 1"],
   "prConcurrentLimit": 10,
   "prHourlyLimit": 0,
   "automerge": false,
@@ -18,12 +16,74 @@
     "enabled": true,
     "schedule": []
   },
-  "postUpdateOptions": ["gomodTidy"],
+  "postUpdateOptions": [
+    "gomodTidy"
+  ],
   "packageRules": [
     {
       "description": "Major updates wait for approval on the dependency dashboard.",
-      "matchUpdateTypes": ["major"],
+      "matchUpdateTypes": [
+        "major"
+      ],
       "dependencyDashboardApproval": true
+    },
+    {
+      "description": "No apiVersion bumps; large multi-doc manifests make the replace O(n^2) and they need a manual migration anyway.",
+      "matchDatasources": [
+        "kubernetes-api"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Private Artifact Registry images the runner can't read until GAR hostRules exist; public ones (signoz, signoz-otel-collector, redpanda mirror) stay tracked.",
+      "matchPackageNames": [
+        "us-central1-docker.pkg.dev/signoz-registry/{zeus,notifier,sigseer,strapi,customer-360,telemetry-tunnel,opentelemetry-gateway,signoz-ai-assistant,signoz-mcp-server}{,/**}"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Keep variant suffixes (-alpine, -frontend, ...) instead of jumping to the bare tag.",
+      "matchPackageNames": [
+        "valkey/valkey",
+        "ghcr.io/open-telemetry/demo"
+      ],
+      "versioning": "regex:^v?(?<major>\\d+)\\.(?<minor>\\d+)(\\.(?<patch>\\d+))?(?<compatibility>-.+)$"
+    },
+    {
+      "groupName": "cert-manager",
+      "matchPackageNames": [
+        "cert-manager/cert-manager",
+        "quay.io/jetstack/cert-manager-*"
+      ]
+    },
+    {
+      "groupName": "keda",
+      "matchPackageNames": [
+        "kedacore/keda",
+        "ghcr.io/kedacore/keda",
+        "ghcr.io/kedacore/keda-*"
+      ]
+    },
+    {
+      "groupName": "langfuse",
+      "matchPackageNames": [
+        "langfuse/langfuse",
+        "langfuse/langfuse-worker"
+      ]
+    },
+    {
+      "groupName": "clickhouse",
+      "matchPackageNames": [
+        "**/clickhouse-server",
+        "**/clickhouse-keeper"
+      ]
+    },
+    {
+      "groupName": "redpanda",
+      "matchPackageNames": [
+        "**/redpanda",
+        "**/redpanda-operator"
+      ]
     }
   ]
 }

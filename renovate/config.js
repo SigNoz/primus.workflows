@@ -11,6 +11,19 @@ module.exports = {
   extends: ['github>SigNoz/primus.workflows//renovate/default'],
   // Repos are onboarded explicitly, no autodiscover.
   repositories: [
-    'SigNoz/primus.workflows',
+    {
+      repository: 'SigNoz/cl.gcp.deployments',
+      // The kubernetes manager has no default file patterns.
+      kubernetes: { managerFilePatterns: ['/\\.ya?ml$/'] },
+      customManagers: [
+        {
+          // Picks up the "# based on manifest .../releases/download/vX.Y.Z/..." comments in kustomizations.
+          customType: 'regex',
+          managerFilePatterns: ['/kustomization\\.ya?ml$/'],
+          matchStrings: ['github\\.com/(?<depName>[^/]+/[^/]+)/releases/download/(?<currentValue>v[^/]+)/'],
+          datasourceTemplate: 'github-releases',
+        },
+      ],
+    },
   ],
 };
