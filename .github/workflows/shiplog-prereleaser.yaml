@@ -65,7 +65,6 @@ jobs:
           app-id: ${{ secrets.PRIMUS_APP_ID }}
           private-key: ${{ secrets.PRIMUS_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          # The token reaches only this repo and primus. Labels and PR comments need the issues permission.
           repositories: primus,${{ github.event.repository.name }}
           permission-contents: write
           permission-pull-requests: write
@@ -75,9 +74,7 @@ jobs:
         with:
           ref: ${{ inputs.SHIPLOG_BASE_BRANCH }}
           fetch-depth: 0
-          # The release PR comes from primus-bot, so that checks run on it.
           token: ${{ steps.token.outputs.token }}
-          # create-pull-request pushes with its own token. The prepare command gets no stored credentials.
           persist-credentials: false
       - name: primus-checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -90,14 +87,12 @@ jobs:
       - name: info
         run: |
           $MAKE info
-      # shiplog only changes files. The next step commits them and opens or updates the release PR.
       - id: shiplog
         name: shiplog-release-pr
         env:
           GITHUB_TOKEN: ${{ steps.token.outputs.token }}
         run: |
           $MAKE shiplog-release-pr
-      # With no file changed, this step closes the release PR and deletes its branch.
       - id: pull-request
         name: create-pull-request
         if: ${{ steps.shiplog.outputs.skip != 'true' }}
