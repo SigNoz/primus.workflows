@@ -33,6 +33,10 @@ on:
         required: false
         default: 'yarn'
         type: string
+      JS_BUILD:
+        description: 'Whether to run the js build (install and build in JS_SRC) on the runner. Set to false when the Dockerfile does the whole build.'
+        default: true
+        type: boolean
       DOCKER_BUILD:
         description: 'Whether to build the docker image or not.'
         default: true
@@ -95,11 +99,12 @@ jobs:
       - name: qemu-install
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - name: node-install
+        if: ${{ inputs.JS_BUILD }}
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ inputs.NODE_VERSION }}
       - name: install-pnpm
-        if: ${{ inputs.JS_PKG_MANAGER == 'pnpm' }}
+        if: ${{ inputs.JS_BUILD && inputs.JS_PKG_MANAGER == 'pnpm' }}
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: ${{ inputs.PNPM_VERSION }}
@@ -115,18 +120,18 @@ jobs:
       - name: build-variables
         run: |
           echo "JS_SRC=${{ inputs.JS_SRC }}" >> $GITHUB_ENV
-          echo "DOCKER_ARCHS=${{ inputs.DOCKER_ARCHS }}" >> $GITHUB_ENV
           echo 'DOCKER_BASE_IMAGES=${{ inputs.DOCKER_BASE_IMAGES }}' >> $GITHUB_ENV
           echo "DOCKER_DOCKERFILE_PATH=${{ inputs.DOCKER_DOCKERFILE_PATH }}" >> $GITHUB_ENV
           echo "DOCKER_MANIFEST=${{ inputs.DOCKER_MANIFEST }}" >> $GITHUB_ENV
           echo "DOCKER_PROVIDERS=${{ inputs.DOCKER_PROVIDERS }}" >> $GITHUB_ENV
       - name: js-build
+        if: ${{ inputs.JS_BUILD }}
         run: |
           $MAKE js-build
         env:
           JS_PKG_MANAGER: ${{ inputs.JS_PKG_MANAGER }}
       - name: output-artifacts-cache
-        if: ${{ inputs.JS_OUTPUT_ARTIFACT_CACHE_KEY }}
+        if: ${{ inputs.JS_BUILD && inputs.JS_OUTPUT_ARTIFACT_CACHE_KEY }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: ${{ inputs.JS_OUTPUT_ARTIFACT_CACHE_KEY }}
@@ -134,7 +139,7 @@ jobs:
       - name: docker-build
         if: ${{ inputs.DOCKER_BUILD }}
         run: |
-          $MAKE docker-build
+          $MAKE docker-build DOCKER_ARCHS='${{ inputs.DOCKER_ARCHS }}'
       - name: docker-auth
         if: ${{ inputs.DOCKER_MANIFEST && contains(inputs.DOCKER_PROVIDERS, 'dockerhub') }}
         run: |
@@ -149,4 +154,4 @@ jobs:
       - name: docker-manifest
         if: ${{ inputs.DOCKER_MANIFEST }}
         run: |
-          $MAKE docker-push docker-manifest
+          $MAKE docker-push docker-manifest DOCKER_ARCHS='${{ inputs.DOCKER_ARCHS }}'
