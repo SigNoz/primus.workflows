@@ -12,6 +12,9 @@ on:
         required: false
         default: '22'
         type: string
+      JS_NAME:
+        description: 'The name of the js project.'
+        type: string
       JS_SRC:
         description: 'The path to the source directory. If not provided, the defaults to the root of the repository.'
         default: '.'
@@ -119,6 +122,9 @@ jobs:
           path: ${{ inputs.JS_INPUT_ARTIFACT_PATH }}
       - name: build-variables
         run: |
+          if [ "${{ inputs.JS_NAME }}" != "" ]; then
+            echo "NAME=${{ inputs.JS_NAME }}" >> $GITHUB_ENV
+          fi
           echo "JS_SRC=${{ inputs.JS_SRC }}" >> $GITHUB_ENV
           echo 'DOCKER_BASE_IMAGES=${{ inputs.DOCKER_BASE_IMAGES }}' >> $GITHUB_ENV
           echo "DOCKER_DOCKERFILE_PATH=${{ inputs.DOCKER_DOCKERFILE_PATH }}" >> $GITHUB_ENV
