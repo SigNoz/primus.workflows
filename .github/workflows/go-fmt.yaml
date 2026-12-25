@@ -57,3 +57,6 @@ jobs:
       - name: go-fmt
         run: |
           $MAKE go-fmt
+      - name: git-diff
+        run: |
+          $MAKE git-diff GIT_DIFF_ARGS="-- '*.go'"
